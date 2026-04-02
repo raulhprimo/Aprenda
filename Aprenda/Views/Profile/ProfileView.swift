@@ -5,7 +5,6 @@ struct ProfileView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject var appState: AppState
     @State private var perfil: [String: String] = [:]
-    @State private var isEditing = false
 
     var body: some View {
         ScrollView {
@@ -13,26 +12,26 @@ struct ProfileView: View {
                 // Avatar
                 VStack(spacing: 12) {
                     ZStack {
-                        Circle()
-                            .fill(Color(hex: "#84cc16")!.opacity(0.2))
-                            .frame(width: 96, height: 96)
+                        RoundedRectangle(cornerRadius: DS.radius2xl)
+                            .fill(appState.accentDimmed)
+                            .frame(width: 80, height: 80)
 
                         Text(initials)
-                            .font(.system(size: 36, weight: .bold))
-                            .foregroundStyle(Color(hex: "#84cc16")!)
+                            .font(.system(size: 32, weight: .bold))
+                            .foregroundStyle(appState.accent)
                     }
 
-                    Text(perfil[PerfilChave.nome] ?? "Raul")
+                    Text(perfil[PerfilChave.nome] ?? "")
                         .font(.title2.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.textPrimary)
 
                     if let ocupacao = perfil[PerfilChave.ocupacao], !ocupacao.isEmpty {
                         Text(ocupacao)
-                            .foregroundStyle(.gray)
+                            .font(.subheadline)
+                            .foregroundStyle(DS.textSecondary)
                     }
                 }
 
-                // Profile sections
                 ProfileSection(title: "Identidade") {
                     ProfileField(label: "Nome", value: perfil[PerfilChave.nome])
                     ProfileField(label: "Ocupação", value: perfil[PerfilChave.ocupacao])
@@ -52,26 +51,25 @@ struct ProfileView: View {
                     ProfileField(label: "Queixa", value: perfil[PerfilChave.principalQueixa])
                 }
 
-                // Sign out
                 Button {
                     appState.signOut()
                 } label: {
-                    HStack {
+                    HStack(spacing: 6) {
                         Image(systemName: "rectangle.portrait.and.arrow.right")
                         Text("Sair da conta")
                     }
-                    .foregroundStyle(.red)
+                    .font(.subheadline)
+                    .foregroundStyle(DS.destructive)
                     .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.red.opacity(0.1))
-                    .cornerRadius(12)
+                    .padding(.vertical, 12)
+                    .background(DS.destructive.opacity(0.1))
+                    .cornerRadius(DS.radiusLg)
                 }
-                .padding(.top, 12)
             }
             .padding()
         }
-        .background(Color.black)
-        .navigationTitle("Perfil")
+        .background(DS.bg)
+        .navigationTitle("Meu Perfil")
         .toolbarColorScheme(.dark, for: .navigationBar)
         .onAppear { loadPerfil() }
     }
@@ -97,19 +95,18 @@ struct ProfileSection<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.headline)
-                .foregroundStyle(.white)
+                .font(.subheadline.bold())
+                .foregroundStyle(DS.textPrimary)
 
-            VStack(spacing: 8) {
-                content()
-            }
+            VStack(spacing: 6) { content() }
         }
-        .padding()
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(16)
+        .background(DS.surfaceBg)
+        .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+        .cornerRadius(DS.radiusXl)
     }
 }
 
@@ -119,25 +116,22 @@ struct ProfileField: View {
 
     var body: some View {
         if let value, !value.isEmpty {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 8) {
                 Text(label)
-                    .foregroundStyle(.gray)
-                    .frame(width: 100, alignment: .leading)
-
+                    .font(.caption)
+                    .foregroundStyle(DS.textTertiary)
+                    .frame(width: 80, alignment: .leading)
                 Text(value)
-                    .foregroundStyle(.white)
-
+                    .font(.caption)
+                    .foregroundStyle(DS.textPrimary)
                 Spacer()
             }
-            .font(.subheadline)
         }
     }
 }
 
 #Preview {
-    NavigationStack {
-        ProfileView()
-    }
-    .environmentObject(AppState())
-    .modelContainer(for: [PerfilAprendiz.self])
+    NavigationStack { ProfileView() }
+        .environmentObject(AppState())
+        .modelContainer(for: [PerfilAprendiz.self])
 }

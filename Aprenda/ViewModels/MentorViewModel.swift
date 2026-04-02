@@ -8,6 +8,7 @@ class MentorViewModel: ObservableObject {
     @Published var inputText = ""
     @Published var isLoading = false
     @Published var error: String?
+    @Published var tecnicaAtiva: TecnicaEstudo?
 
     private let api = MentorAPIService.shared
 
@@ -40,13 +41,16 @@ class MentorViewModel: ObservableObject {
 
         Task {
             do {
-                let apiMessages = conversa.mensagens.map {
+                let apiMessages = conversa.mensagens.suffix(20).map {
                     MentorMessage(role: $0.role, content: $0.content)
                 }
-                let response = try await api.sendMessage(messages: apiMessages)
+                let response = try await api.sendMessage(
+                    messages: apiMessages,
+                    tecnicaPrompt: tecnicaAtiva?.prompt
+                )
                 conversa.addMensagem(role: "assistant", content: response.text)
 
-                // Update title from first message
+                // Update title from first exchange
                 if conversa.mensagens.count <= 2 {
                     conversa.titulo = String(userMessage.prefix(50))
                 }
@@ -54,7 +58,10 @@ class MentorViewModel: ObservableObject {
                 try? context.save()
             } catch {
                 self.error = error.localizedDescription
-                conversa.addMensagem(role: "assistant", content: "Desculpe, não consegui responder. Tente novamente.")
+                conversa.addMensagem(
+                    role: "assistant",
+                    content: "Desculpe, não consegui responder. Verifique sua conexão e tente novamente."
+                )
                 try? context.save()
             }
             isLoading = false

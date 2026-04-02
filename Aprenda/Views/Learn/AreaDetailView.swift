@@ -3,33 +3,37 @@ import SwiftData
 
 struct AreaDetailView: View {
     @Bindable var area: Area
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @State private var newTopicoNome = ""
-    @State private var showAddTopico = false
+
+    private var topicosReais: [Topico] {
+        area.topicos.filter { $0.ordem >= 0 }.sorted { $0.ordem < $1.ordem }
+    }
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 20) {
                     // Header
-                    VStack(spacing: 12) {
-                        Image(systemName: area.icone)
-                            .font(.system(size: 40))
-                            .foregroundStyle(area.corUI)
+                    VStack(spacing: 10) {
+                        Circle()
+                            .fill(area.corUI)
+                            .frame(width: 12, height: 12)
 
                         Text(area.nome)
-                            .font(.title.bold())
-                            .foregroundStyle(.white)
+                            .font(.title2.bold())
+                            .foregroundStyle(DS.textPrimary)
 
-                        if !area.topicos.isEmpty {
+                        if !topicosReais.isEmpty {
                             HStack(spacing: 16) {
-                                Label("\(area.topicos.count) tópicos", systemImage: "list.bullet")
+                                Label("\(topicosReais.count) tópicos", systemImage: "list.bullet")
                                 Label("\(Int(area.progresso * 100))%", systemImage: "chart.bar.fill")
                             }
                             .font(.caption)
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(DS.textTertiary)
 
                             ProgressView(value: area.progresso)
                                 .tint(area.corUI)
@@ -40,82 +44,59 @@ struct AreaDetailView: View {
 
                     // Topics
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Tópicos")
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                        Text("Tópicos")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DS.textPrimary)
 
-                            Spacer()
-
-                            Button {
-                                showAddTopico.toggle()
-                            } label: {
-                                Image(systemName: "plus.circle.fill")
-                                    .foregroundStyle(area.corUI)
-                            }
+                        if topicosReais.isEmpty {
+                            Text("Nenhum tópico ainda.")
+                                .font(.caption)
+                                .foregroundStyle(DS.textMuted)
                         }
 
-                        if area.topicosAtivos.isEmpty {
-                            Text("Nenhum tópico ainda. Adicione um!")
-                                .foregroundStyle(.gray)
-                                .padding()
-                        }
-
-                        ForEach(area.topicosAtivos) { topico in
+                        ForEach(topicosReais) { topico in
                             TopicoRow(topico: topico, areaColor: area.corUI)
                         }
 
-                        if showAddTopico {
-                            HStack {
-                                TextField("Nome do tópico", text: $newTopicoNome)
-                                    .textFieldStyle(.plain)
-                                    .padding(10)
-                                    .background(Color.white.opacity(0.08))
-                                    .cornerRadius(8)
-                                    .foregroundStyle(.white)
+                        // Add topic
+                        HStack(spacing: 8) {
+                            TextField("Novo tópico...", text: $newTopicoNome)
+                                .textFieldStyle(.plain)
+                                .padding(10)
+                                .background(Color(hex: "#27272a")!)
+                                .cornerRadius(DS.radiusMd)
+                                .foregroundStyle(DS.textPrimary)
+                                .onSubmit { addTopico() }
 
-                                Button {
-                                    addTopico()
-                                } label: {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.title2)
-                                        .foregroundStyle(Color(hex: "#84cc16")!)
-                                }
-                                .disabled(newTopicoNome.isEmpty)
+                            Button { addTopico() } label: {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(appState.accent)
                             }
+                            .disabled(newTopicoNome.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    .padding(16)
+                    .background(DS.surfaceBg)
+                    .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                    .cornerRadius(DS.radiusXl)
 
                     // Stats
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Estatísticas")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DS.textPrimary)
 
-                        HStack(spacing: 16) {
-                            MiniStat(
-                                icon: "clock.fill",
-                                value: "\(area.sessoes.reduce(0) { $0 + $1.duracaoMin })min",
-                                label: "Estudado"
-                            )
-                            MiniStat(
-                                icon: "rectangle.stack.fill",
-                                value: "\(area.flashcards.count)",
-                                label: "Flashcards"
-                            )
-                            MiniStat(
-                                icon: "doc.text.fill",
-                                value: "\(area.sessoes.count)",
-                                label: "Sessões"
-                            )
+                        HStack(spacing: 12) {
+                            MiniStat(icon: "clock.fill", value: "\(area.sessoes.reduce(0) { $0 + $1.duracaoMin })min", label: "Estudado")
+                            MiniStat(icon: "rectangle.stack.fill", value: "\(area.flashcards.count)", label: "Flashcards")
+                            MiniStat(icon: "doc.text.fill", value: "\(area.sessoes.count)", label: "Sessões")
                         }
                     }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    .padding(16)
+                    .background(DS.surfaceBg)
+                    .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                    .cornerRadius(DS.radiusXl)
                 }
                 .padding()
             }
@@ -144,56 +125,46 @@ struct TopicoRow: View {
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                cycleStatus()
-            } label: {
+        HStack(spacing: 10) {
+            Button { cycleStatus() } label: {
                 Image(systemName: topico.status.icon)
+                    .font(.caption)
                     .foregroundStyle(statusColor)
-                    .frame(width: 24)
+                    .frame(width: 20)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(topico.nome)
-                    .foregroundStyle(.white)
-
-                if let desc = topico.descricao, !desc.isEmpty {
-                    Text(desc)
-                        .font(.caption)
-                        .foregroundStyle(.gray)
-                        .lineLimit(1)
-                }
-            }
+            Text(topico.nome)
+                .font(.subheadline)
+                .foregroundStyle(DS.textPrimary)
 
             Spacer()
 
             Text(topico.status.label)
-                .font(.caption2)
+                .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(statusColor)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(statusColor.opacity(0.15))
-                .cornerRadius(6)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(statusColor.opacity(0.12))
+                .cornerRadius(4)
         }
-        .padding(12)
-        .background(Color.white.opacity(0.03))
-        .cornerRadius(10)
+        .padding(10)
+        .background(DS.surfaceBg)
+        .cornerRadius(DS.radiusLg)
     }
 
     private var statusColor: Color {
         switch topico.status {
         case .naoIniciado: return .gray
-        case .emAndamento: return .blue
-        case .revisando: return .orange
-        case .dominado: return .green
+        case .emAndamento: return Color(hex: "#6366f1")!
+        case .revisando: return Color(hex: "#eab308")!
+        case .dominado: return Color(hex: "#22c55e")!
         }
     }
 
     private func cycleStatus() {
-        let allStatuses = StatusTopico.allCases
-        if let idx = allStatuses.firstIndex(of: topico.status) {
-            let next = allStatuses[(idx + 1) % allStatuses.count]
-            topico.status = next
+        let all = StatusTopico.allCases
+        if let idx = all.firstIndex(of: topico.status) {
+            topico.status = all[(idx + 1) % all.count]
             try? modelContext.save()
             HapticsService.selection()
         }
@@ -206,15 +177,16 @@ struct MiniStat: View {
     let label: String
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Image(systemName: icon)
-                .foregroundStyle(.gray)
+                .font(.caption)
+                .foregroundStyle(DS.textTertiary)
             Text(value)
-                .font(.headline)
-                .foregroundStyle(.white)
+                .font(.subheadline.bold())
+                .foregroundStyle(DS.textPrimary)
             Text(label)
-                .font(.caption2)
-                .foregroundStyle(.gray)
+                .font(.system(size: 9))
+                .foregroundStyle(DS.textTertiary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -222,7 +194,8 @@ struct MiniStat: View {
 
 #Preview {
     NavigationStack {
-        AreaDetailView(area: Area(codigo: "TEC", nome: "Tecnologia", cor: "#84cc16"))
+        AreaDetailView(area: Area(codigo: "TEC", nome: "Tecnologia"))
     }
+    .environmentObject(AppState())
     .modelContainer(for: [Area.self, Topico.self, Sessao.self, Flashcard.self])
 }

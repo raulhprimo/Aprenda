@@ -2,14 +2,15 @@ import SwiftUI
 
 struct ActivityHeatmapView: View {
     let data: [Date: Int]
+    var accent: Color = Color(hex: "#84cc16")!
     private let weeks = 4
     private let daysPerWeek = 7
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Atividade")
-                .font(.headline)
-                .foregroundStyle(.white)
+                .font(.subheadline.bold())
+                .foregroundStyle(DS.textPrimary)
 
             let days = generateDays()
 
@@ -17,14 +18,14 @@ struct ActivityHeatmapView: View {
                 // Weekday headers
                 ForEach(["S", "T", "Q", "Q", "S", "S", "D"], id: \.self) { day in
                     Text(day)
-                        .font(.caption2)
-                        .foregroundStyle(.gray)
-                        .frame(height: 14)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(DS.textTertiary)
+                        .frame(height: 12)
                 }
 
                 ForEach(days, id: \.self) { date in
                     let minutes = data[date.startOfDay] ?? 0
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: 4)
                         .fill(intensityColor(minutes: minutes))
                         .frame(height: 28)
                 }
@@ -33,23 +34,27 @@ struct ActivityHeatmapView: View {
             // Legend
             HStack(spacing: 4) {
                 Text("Menos")
-                    .font(.caption2)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 9))
+                    .foregroundStyle(DS.textTertiary)
 
                 ForEach([0, 5, 15, 30, 60], id: \.self) { level in
                     RoundedRectangle(cornerRadius: 2)
                         .fill(intensityColor(minutes: level))
-                        .frame(width: 14, height: 14)
+                        .frame(width: 12, height: 12)
                 }
 
                 Text("Mais")
-                    .font(.caption2)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 9))
+                    .foregroundStyle(DS.textTertiary)
             }
         }
-        .padding()
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(16)
+        .padding(16)
+        .background(DS.surfaceBg)
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.radiusXl)
+                .stroke(DS.border, lineWidth: 1)
+        )
+        .cornerRadius(DS.radiusXl)
     }
 
     private func generateDays() -> [Date] {
@@ -61,22 +66,22 @@ struct ActivityHeatmapView: View {
     private func intensityColor(minutes: Int) -> Color {
         switch minutes {
         case 0:
-            return Color.white.opacity(0.05)
+            return Color(hex: "#27272a")!
         case 1...10:
-            return Color(hex: "#84cc16")!.opacity(0.2)
+            return accent.opacity(0.2)
         case 11...25:
-            return Color(hex: "#84cc16")!.opacity(0.4)
+            return accent.opacity(0.4)
         case 26...50:
-            return Color(hex: "#84cc16")!.opacity(0.65)
+            return accent.opacity(0.65)
         default:
-            return Color(hex: "#84cc16")!.opacity(0.9)
+            return accent.opacity(0.9)
         }
     }
 }
 
 #Preview {
     ZStack {
-        Color.black.ignoresSafeArea()
+        DS.bg.ignoresSafeArea()
         ActivityHeatmapView(data: [
             Date(): 45,
             Date().daysAgo(1): 20,

@@ -5,6 +5,7 @@ struct FlashcardCreatorSheet: View {
     let sessao: Sessao
     let onDone: () -> Void
 
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -13,29 +14,28 @@ struct FlashcardCreatorSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                DS.bg.ignoresSafeArea()
 
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 14) {
                         Text("Crie flashcards da sua sessão")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DS.textPrimary)
 
                         ForEach(cards.indices, id: \.self) { index in
                             VStack(spacing: 8) {
                                 HStack {
                                     Text("Card \(index + 1)")
                                         .font(.caption.bold())
-                                        .foregroundStyle(.gray)
-
+                                        .foregroundStyle(DS.textTertiary)
                                     Spacer()
-
                                     if cards.count > 1 {
                                         Button {
                                             cards.remove(at: index)
                                         } label: {
                                             Image(systemName: "xmark.circle.fill")
-                                                .foregroundStyle(.gray)
+                                                .font(.caption)
+                                                .foregroundStyle(DS.textTertiary)
                                         }
                                     }
                                 }
@@ -46,9 +46,9 @@ struct FlashcardCreatorSheet: View {
                                 ))
                                 .textFieldStyle(.plain)
                                 .padding(10)
-                                .background(Color.white.opacity(0.08))
-                                .cornerRadius(8)
-                                .foregroundStyle(.white)
+                                .background(Color(hex: "#27272a")!)
+                                .cornerRadius(DS.radiusMd)
+                                .foregroundStyle(DS.textPrimary)
 
                                 TextField("Verso (resposta)", text: Binding(
                                     get: { cards[index].verso },
@@ -56,25 +56,25 @@ struct FlashcardCreatorSheet: View {
                                 ))
                                 .textFieldStyle(.plain)
                                 .padding(10)
-                                .background(Color.white.opacity(0.08))
-                                .cornerRadius(8)
-                                .foregroundStyle(.white)
+                                .background(Color(hex: "#27272a")!)
+                                .cornerRadius(DS.radiusMd)
+                                .foregroundStyle(DS.textPrimary)
                             }
-                            .padding()
-                            .background(Color.white.opacity(0.03))
-                            .cornerRadius(12)
+                            .padding(12)
+                            .background(DS.surfaceBg)
+                            .cornerRadius(DS.radiusXl)
                         }
 
                         Button {
                             cards.append(("", ""))
                         } label: {
-                            HStack {
+                            HStack(spacing: 4) {
                                 Image(systemName: "plus.circle")
                                 Text("Mais um card")
                             }
-                            .foregroundStyle(Color(hex: "#84cc16")!)
+                            .font(.caption)
+                            .foregroundStyle(appState.accent)
                         }
-                        .padding(.top, 4)
                     }
                     .padding()
                 }
@@ -84,17 +84,11 @@ struct FlashcardCreatorSheet: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Pular") {
-                        dismiss()
-                        onDone()
-                    }
+                    Button("Pular") { dismiss(); onDone() }
                 }
-
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Salvar") {
-                        saveCards()
-                    }
-                    .disabled(validCards.isEmpty)
+                    Button("Salvar") { saveCards() }
+                        .disabled(validCards.isEmpty)
                 }
             }
         }
@@ -102,8 +96,10 @@ struct FlashcardCreatorSheet: View {
     }
 
     private var validCards: [(frente: String, verso: String)] {
-        cards.filter { !$0.frente.trimmingCharacters(in: .whitespaces).isEmpty &&
-                       !$0.verso.trimmingCharacters(in: .whitespaces).isEmpty }
+        cards.filter {
+            !$0.frente.trimmingCharacters(in: .whitespaces).isEmpty &&
+            !$0.verso.trimmingCharacters(in: .whitespaces).isEmpty
+        }
     }
 
     private func saveCards() {
@@ -125,8 +121,7 @@ struct FlashcardCreatorSheet: View {
 }
 
 #Preview {
-    FlashcardCreatorSheet(
-        sessao: Sessao(duracaoMin: 25, pomodorosCompletos: 1)
-    ) {}
-    .modelContainer(for: [Flashcard.self])
+    FlashcardCreatorSheet(sessao: Sessao(duracaoMin: 25, pomodorosCompletos: 1)) {}
+        .environmentObject(AppState())
+        .modelContainer(for: [Flashcard.self])
 }

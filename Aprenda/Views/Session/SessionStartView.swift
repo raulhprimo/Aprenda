@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct SessionStartView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel = SessionViewModel()
 
@@ -15,7 +16,7 @@ struct SessionStartView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                DS.bg.ignoresSafeArea()
 
                 switch viewModel.timerState {
                 case .idle:
@@ -26,7 +27,7 @@ struct SessionStartView: View {
                     sessionDone
                 }
             }
-            .navigationTitle("Estudar")
+            .navigationTitle("Sessão")
             .toolbarColorScheme(.dark, for: .navigationBar)
         }
     }
@@ -36,19 +37,27 @@ struct SessionStartView: View {
     private var sessionSetup: some View {
         ScrollView {
             VStack(spacing: 24) {
+                PageHeader(
+                    icon: "timer",
+                    iconColor: appState.accent,
+                    title: "Sessão de Estudo",
+                    subtitle: "Escolha o assunto, configure o timer e comece a focar."
+                )
+
                 // Area picker
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("Assunto")
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(DS.textPrimary)
 
                     if areas.isEmpty {
                         Text("Adicione um assunto na aba Aprender primeiro.")
-                            .foregroundStyle(.gray)
+                            .font(.caption)
+                            .foregroundStyle(DS.textTertiary)
                             .padding()
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 8) {
                                 ForEach(areas) { area in
                                     Button {
                                         viewModel.selectedArea = area
@@ -56,23 +65,31 @@ struct SessionStartView: View {
                                         HapticsService.selection()
                                     } label: {
                                         HStack(spacing: 6) {
-                                            Image(systemName: area.icone)
+                                            Circle()
+                                                .fill(area.corUI)
+                                                .frame(width: 8, height: 8)
                                             Text(area.nome)
                                         }
-                                        .font(.subheadline)
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 10)
+                                        .font(.caption)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
                                         .background(
                                             viewModel.selectedArea?.id == area.id
-                                                ? area.corUI.opacity(0.2)
-                                                : Color.white.opacity(0.05)
+                                                ? area.corUI.opacity(0.15)
+                                                : DS.surfaceBg
                                         )
                                         .foregroundStyle(
                                             viewModel.selectedArea?.id == area.id
-                                                ? area.corUI
-                                                : .white
+                                                ? area.corUI : DS.textPrimary
                                         )
-                                        .cornerRadius(10)
+                                        .overlay(
+                                            Capsule().stroke(
+                                                viewModel.selectedArea?.id == area.id
+                                                    ? area.corUI.opacity(0.3) : DS.border,
+                                                lineWidth: 1
+                                            )
+                                        )
+                                        .clipShape(Capsule())
                                     }
                                 }
                             }
@@ -81,68 +98,79 @@ struct SessionStartView: View {
                 }
 
                 // Topic picker
-                if let area = viewModel.selectedArea, !area.topicosAtivos.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Tópico")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                if let area = viewModel.selectedArea {
+                    let topicosReais = area.topicos.filter { $0.ordem >= 0 }.sorted { $0.ordem < $1.ordem }
+                    if !topicosReais.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Tópico")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(DS.textPrimary)
 
-                        ForEach(area.topicosAtivos) { topico in
-                            Button {
-                                viewModel.selectedTopico = topico
-                                HapticsService.selection()
-                            } label: {
-                                HStack {
-                                    Image(systemName: topico.status.icon)
-                                        .foregroundStyle(statusColor(topico.status))
-                                    Text(topico.nome)
-                                        .foregroundStyle(.white)
-                                    Spacer()
-                                    if viewModel.selectedTopico?.id == topico.id {
-                                        Image(systemName: "checkmark")
-                                            .foregroundStyle(Color(hex: "#84cc16")!)
+                            ForEach(topicosReais) { topico in
+                                Button {
+                                    viewModel.selectedTopico = topico
+                                    HapticsService.selection()
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: topico.status.icon)
+                                            .font(.caption)
+                                            .foregroundStyle(statusColor(topico.status))
+                                        Text(topico.nome)
+                                            .font(.subheadline)
+                                            .foregroundStyle(DS.textPrimary)
+                                        Spacer()
+                                        if viewModel.selectedTopico?.id == topico.id {
+                                            Image(systemName: "checkmark")
+                                                .font(.caption)
+                                                .foregroundStyle(appState.accent)
+                                        }
                                     }
+                                    .padding(12)
+                                    .background(
+                                        viewModel.selectedTopico?.id == topico.id
+                                            ? appState.accentDimmed : DS.surfaceBg
+                                    )
+                                    .cornerRadius(DS.radiusLg)
                                 }
-                                .padding(12)
-                                .background(
-                                    viewModel.selectedTopico?.id == topico.id
-                                        ? Color(hex: "#84cc16")!.opacity(0.1)
-                                        : Color.white.opacity(0.05)
-                                )
-                                .cornerRadius(10)
                             }
                         }
                     }
                 }
 
-                // Focus duration
-                VStack(alignment: .leading, spacing: 12) {
+                // Duration picker
+                VStack(alignment: .leading, spacing: 10) {
                     Text("Duração do foco")
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(DS.textPrimary)
 
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         ForEach(viewModel.focusOptions, id: \.self) { mins in
                             Button {
                                 viewModel.focusDuration = mins
                                 viewModel.timeRemaining = mins * 60
                                 HapticsService.selection()
                             } label: {
-                                Text("\(mins)min")
-                                    .font(.subheadline.bold())
+                                Text("\(mins)m")
+                                    .font(.caption.bold())
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
+                                    .padding(.vertical, 10)
                                     .background(
                                         viewModel.focusDuration == mins
-                                            ? Color(hex: "#84cc16")!.opacity(0.2)
-                                            : Color.white.opacity(0.05)
+                                            ? appState.accentDimmed : DS.surfaceBg
                                     )
                                     .foregroundStyle(
                                         viewModel.focusDuration == mins
-                                            ? Color(hex: "#84cc16")!
-                                            : .white
+                                            ? appState.accent : DS.textPrimary
                                     )
-                                    .cornerRadius(10)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: DS.radiusLg)
+                                            .stroke(
+                                                viewModel.focusDuration == mins
+                                                    ? appState.accent.opacity(0.3) : DS.border,
+                                                lineWidth: 1
+                                            )
+                                    )
+                                    .cornerRadius(DS.radiusLg)
                             }
                         }
                     }
@@ -152,20 +180,19 @@ struct SessionStartView: View {
                 Button {
                     viewModel.startFocus()
                 } label: {
-                    HStack {
+                    HStack(spacing: 6) {
                         Image(systemName: "play.fill")
                         Text("Iniciar Sessão")
                     }
-                    .font(.headline)
+                    .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
-                    .padding()
+                    .padding(.vertical, 14)
                     .background(
                         viewModel.selectedArea != nil
-                            ? Color(hex: "#84cc16")!
-                            : Color.gray
+                            ? Color(hex: "#4f46e5")! : Color.gray.opacity(0.3)
                     )
-                    .foregroundStyle(.black)
-                    .cornerRadius(14)
+                    .foregroundStyle(.white)
+                    .cornerRadius(DS.radiusLg)
                 }
                 .disabled(viewModel.selectedArea == nil)
             }
@@ -179,53 +206,59 @@ struct SessionStartView: View {
         VStack(spacing: 40) {
             Spacer()
 
-            // Timer label
-            Text(viewModel.timerState == .breakTime ? "Pausa" : "Foco")
-                .font(.title3)
-                .foregroundStyle(.gray)
+            Text(viewModel.timerState == .breakTime ? "☕ Pausa" : "Focando")
+                .font(.subheadline)
+                .foregroundStyle(DS.textTertiary)
 
-            // Timer circle
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.08), lineWidth: 8)
+                    .stroke(DS.border, lineWidth: 8)
                     .frame(width: 250, height: 250)
 
                 Circle()
                     .trim(from: 0, to: viewModel.progress)
                     .stroke(
-                        Color(hex: "#84cc16")!,
+                        viewModel.timerState == .breakTime
+                            ? Color.cyan
+                            : appState.accent,
                         style: StrokeStyle(lineWidth: 8, lineCap: .round)
                     )
                     .frame(width: 250, height: 250)
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 1), value: viewModel.progress)
 
-                Text(viewModel.timeString)
-                    .font(.system(size: 56, weight: .light, design: .monospaced))
-                    .foregroundStyle(.white)
+                VStack(spacing: 4) {
+                    Text(viewModel.timeString)
+                        .font(.system(size: 52, weight: .light, design: .monospaced))
+                        .foregroundStyle(DS.textPrimary)
+
+                    Text(viewModel.timerState == .breakTime ? "PAUSA" : "FOCO")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(4)
+                        .foregroundStyle(DS.textTertiary)
+                }
             }
 
-            // Pomodoro count
-            HStack(spacing: 4) {
-                ForEach(0..<max(viewModel.pomodorosCompleted, 1), id: \.self) { i in
-                    Image(systemName: i < viewModel.pomodorosCompleted ? "circle.fill" : "circle")
-                        .font(.caption)
-                        .foregroundStyle(Color(hex: "#84cc16")!)
+            // Pomodoro dots
+            HStack(spacing: 6) {
+                ForEach(0..<max(viewModel.pomodorosCompleted + 1, 1), id: \.self) { i in
+                    Circle()
+                        .fill(i < viewModel.pomodorosCompleted ? appState.accent : DS.border)
+                        .frame(width: 8, height: 8)
                 }
             }
 
             Spacer()
 
-            // Controls
             HStack(spacing: 20) {
                 Button {
                     viewModel.reset()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.title2)
-                        .frame(width: 56, height: 56)
-                        .background(Color.white.opacity(0.08))
-                        .foregroundStyle(.white)
+                        .font(.title3)
+                        .frame(width: 52, height: 52)
+                        .background(DS.surfaceBg)
+                        .foregroundStyle(DS.textPrimary)
                         .clipShape(Circle())
                 }
 
@@ -233,10 +266,10 @@ struct SessionStartView: View {
                     showNotes.toggle()
                 } label: {
                     Image(systemName: "note.text")
-                        .font(.title2)
-                        .frame(width: 56, height: 56)
-                        .background(Color.white.opacity(0.08))
-                        .foregroundStyle(.white)
+                        .font(.title3)
+                        .frame(width: 52, height: 52)
+                        .background(DS.surfaceBg)
+                        .foregroundStyle(DS.textPrimary)
                         .clipShape(Circle())
                 }
             }
@@ -254,52 +287,54 @@ struct SessionStartView: View {
             Spacer()
 
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(Color(hex: "#84cc16")!)
+                .font(.system(size: 60))
+                .foregroundStyle(appState.accent)
 
             Text("Sessão concluída!")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Text("\(viewModel.totalFocusTime / 60) minutos de foco")
                 Text("\(viewModel.pomodorosCompleted) pomodoro\(viewModel.pomodorosCompleted == 1 ? "" : "s")")
             }
-            .foregroundStyle(.gray)
+            .font(.subheadline)
+            .foregroundStyle(DS.textSecondary)
 
-            // Notes button
             Button {
                 showNotes.toggle()
             } label: {
-                HStack {
+                HStack(spacing: 6) {
                     Image(systemName: "note.text")
                     Text(viewModel.notes.isEmpty ? "Adicionar notas" : "Editar notas")
                 }
+                .font(.subheadline)
                 .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.white.opacity(0.08))
-                .foregroundStyle(.white)
-                .cornerRadius(12)
+                .padding(.vertical, 12)
+                .background(DS.surfaceBg)
+                .foregroundStyle(DS.textPrimary)
+                .overlay(RoundedRectangle(cornerRadius: DS.radiusLg).stroke(DS.border))
+                .cornerRadius(DS.radiusLg)
             }
+            .padding(.horizontal)
 
             Spacer()
 
-            // Actions
             VStack(spacing: 12) {
                 Button {
                     savedSession = viewModel.saveSession(context: modelContext)
                     showFlashcardCreator = true
                 } label: {
-                    HStack {
+                    HStack(spacing: 6) {
                         Image(systemName: "rectangle.stack.badge.plus")
                         Text("Salvar e criar flashcards")
                     }
-                    .font(.headline)
+                    .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color(hex: "#84cc16")!)
-                    .foregroundStyle(.black)
-                    .cornerRadius(14)
+                    .padding(.vertical, 14)
+                    .background(Color(hex: "#4f46e5")!)
+                    .foregroundStyle(.white)
+                    .cornerRadius(DS.radiusLg)
                 }
 
                 Button {
@@ -307,31 +342,30 @@ struct SessionStartView: View {
                     viewModel.reset()
                 } label: {
                     Text("Salvar sem flashcards")
+                        .font(.subheadline)
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.white.opacity(0.08))
-                        .foregroundStyle(.white)
-                        .cornerRadius(14)
+                        .padding(.vertical, 12)
+                        .background(DS.surfaceBg)
+                        .foregroundStyle(DS.textPrimary)
+                        .cornerRadius(DS.radiusLg)
                 }
 
                 Button {
                     viewModel.startFocus()
                 } label: {
                     Text("Mais um pomodoro")
-                        .foregroundStyle(.gray)
+                        .font(.caption)
+                        .foregroundStyle(DS.textTertiary)
                 }
             }
-            .padding(.bottom, 20)
+            .padding()
         }
-        .padding()
         .sheet(isPresented: $showNotes) {
             NotesSheet(notes: $viewModel.notes)
         }
         .sheet(isPresented: $showFlashcardCreator) {
             if let sessao = savedSession {
-                FlashcardCreatorSheet(sessao: sessao) {
-                    viewModel.reset()
-                }
+                FlashcardCreatorSheet(sessao: sessao) { viewModel.reset() }
             }
         }
     }
@@ -339,9 +373,9 @@ struct SessionStartView: View {
     private func statusColor(_ status: StatusTopico) -> Color {
         switch status {
         case .naoIniciado: return .gray
-        case .emAndamento: return .blue
-        case .revisando: return .orange
-        case .dominado: return .green
+        case .emAndamento: return Color(hex: "#6366f1")!
+        case .revisando: return Color(hex: "#eab308")!
+        case .dominado: return Color(hex: "#22c55e")!
         }
     }
 }
@@ -355,11 +389,11 @@ struct NotesSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                DS.bg.ignoresSafeArea()
                 TextEditor(text: $notes)
                     .scrollContentBackground(.hidden)
                     .padding()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.textPrimary)
             }
             .navigationTitle("Notas")
             .navigationBarTitleDisplayMode(.inline)
@@ -376,5 +410,6 @@ struct NotesSheet: View {
 
 #Preview {
     SessionStartView()
+        .environmentObject(AppState())
         .modelContainer(for: [Area.self, Topico.self, Sessao.self])
 }

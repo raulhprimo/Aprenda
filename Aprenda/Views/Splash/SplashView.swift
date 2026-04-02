@@ -4,32 +4,35 @@ struct SplashView: View {
     @State private var scale = 0.6
     @State private var opacity = 0.0
     @State private var subtitleOpacity = 0.0
+    @State private var pathOffset: CGFloat = 0
 
     var body: some View {
         ZStack {
-            Color.black
-                .ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
 
             VStack(spacing: 20) {
-                Image(systemName: "brain.head.profile")
-                    .font(.system(size: 80))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color(hex: "#84cc16")!, Color(hex: "#22c55e")!],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .scaleEffect(scale)
+                // Logo mark — "A" path icon inspired by web logo
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(Color(hex: "#4f46e5")!)
+                        .frame(width: 80, height: 80)
+
+                    // Stylized "A" as learning path
+                    Image(systemName: "brain.head.profile")
+                        .font(.system(size: 40, weight: .medium))
+                        .foregroundStyle(.white)
+                }
+                .scaleEffect(scale)
 
                 Text("Aprenda")
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .tracking(-1)
+                    .foregroundStyle(DS.textPrimary)
                     .scaleEffect(scale)
 
                 Text("Seu companheiro de estudos")
                     .font(.subheadline)
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(DS.textSecondary)
                     .opacity(subtitleOpacity)
             }
             .opacity(opacity)

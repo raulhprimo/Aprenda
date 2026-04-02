@@ -1,40 +1,41 @@
 import SwiftUI
 
 struct MainTabView: View {
+    @EnvironmentObject var appState: AppState
     @State private var selectedTab = 0
 
     var body: some View {
         TabView(selection: $selectedTab) {
             DashboardView()
                 .tabItem {
-                    Label("Home", systemImage: "house.fill")
+                    Label("Home", systemImage: selectedTab == 0 ? "house.fill" : "house")
                 }
                 .tag(0)
 
-            LearnView()
+            MentorView()
                 .tabItem {
-                    Label("Aprender", systemImage: "book.fill")
+                    Label("Mentor", systemImage: selectedTab == 1 ? "brain.head.profile.fill" : "brain.head.profile")
                 }
                 .tag(1)
 
-            SessionStartView()
+            LearnView()
                 .tabItem {
-                    Label("Estudar", systemImage: "play.circle.fill")
+                    Label("Aprender", systemImage: selectedTab == 2 ? "plus.circle.fill" : "plus.circle")
                 }
                 .tag(2)
 
-            ReviewListView()
+            SessionStartView()
                 .tabItem {
-                    Label("Revisar", systemImage: "rectangle.stack.fill")
+                    Label("Sessão", systemImage: selectedTab == 3 ? "timer" : "timer")
                 }
                 .tag(3)
 
-            MoreView()
+            ReviewListView()
                 .tabItem {
-                    Label("Mais", systemImage: "ellipsis.circle.fill")
+                    Label("Review", systemImage: selectedTab == 4 ? "arrow.clockwise.circle.fill" : "arrow.clockwise.circle")
                 }
                 .tag(4)
         }
-        .tint(Color.accentColor)
+        .tint(appState.accent)
     }
 }

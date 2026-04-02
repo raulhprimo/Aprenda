@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct DiagnosticoView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
 
     @Query(filter: #Predicate<Area> { $0.ativa == true }, sort: \Area.nome)
@@ -15,88 +16,89 @@ struct DiagnosticoView: View {
             VStack(spacing: 24) {
                 VStack(spacing: 8) {
                     Image(systemName: "brain.fill")
-                        .font(.system(size: 40))
-                        .foregroundStyle(Color(hex: "#84cc16")!)
+                        .font(.system(size: 36))
+                        .foregroundStyle(appState.accent)
 
                     Text("Autoavaliação")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
+                        .font(.title3.bold())
+                        .foregroundStyle(DS.textPrimary)
 
-                    Text("Avalie seu conhecimento em cada assunto de 1 a 5")
-                        .font(.subheadline)
-                        .foregroundStyle(.gray)
-                        .multilineTextAlignment(.center)
+                    Text("Avalie seu conhecimento de 1 a 5")
+                        .font(.caption)
+                        .foregroundStyle(DS.textSecondary)
                 }
 
                 ForEach(areas) { area in
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Image(systemName: area.icone)
-                                .foregroundStyle(area.corUI)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Circle().fill(area.corUI).frame(width: 8, height: 8)
                             Text(area.nome)
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(DS.textPrimary)
                         }
 
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             ForEach(1...5, id: \.self) { nota in
                                 Button {
                                     notas[area.id] = nota
                                     HapticsService.selection()
                                 } label: {
                                     Text("\(nota)")
-                                        .font(.headline)
+                                        .font(.subheadline.bold())
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 14)
+                                        .padding(.vertical, 12)
                                         .background(
                                             notas[area.id] == nota
-                                                ? area.corUI.opacity(0.2)
-                                                : Color.white.opacity(0.05)
+                                                ? area.corUI.opacity(0.15) : DS.surfaceBg
                                         )
                                         .foregroundStyle(
                                             notas[area.id] == nota
-                                                ? area.corUI
-                                                : .white
+                                                ? area.corUI : DS.textPrimary
                                         )
-                                        .cornerRadius(10)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: DS.radiusLg)
+                                                .stroke(
+                                                    notas[area.id] == nota
+                                                        ? area.corUI.opacity(0.3) : DS.border,
+                                                    lineWidth: 1
+                                                )
+                                        )
+                                        .cornerRadius(DS.radiusLg)
                                 }
                             }
                         }
 
                         HStack {
-                            Text("Iniciante")
-                                .font(.caption2)
-                                .foregroundStyle(.gray)
+                            Text("Iniciante").font(.system(size: 9)).foregroundStyle(DS.textTertiary)
                             Spacer()
-                            Text("Avançado")
-                                .font(.caption2)
-                                .foregroundStyle(.gray)
+                            Text("Avançado").font(.system(size: 9)).foregroundStyle(DS.textTertiary)
                         }
                     }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    .padding(16)
+                    .background(DS.surfaceBg)
+                    .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                    .cornerRadius(DS.radiusXl)
                 }
 
                 Button {
                     saveDiagnostico()
                 } label: {
-                    HStack {
+                    HStack(spacing: 6) {
                         Image(systemName: saved ? "checkmark" : "square.and.arrow.down")
                         Text(saved ? "Salvo!" : "Salvar diagnóstico")
                     }
-                    .font(.headline)
+                    .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color(hex: "#84cc16")!)
-                    .foregroundStyle(.black)
-                    .cornerRadius(14)
+                    .padding(.vertical, 14)
+                    .background(notas.isEmpty ? Color.gray.opacity(0.3) : Color(hex: "#4f46e5")!)
+                    .foregroundStyle(.white)
+                    .cornerRadius(DS.radiusLg)
                 }
                 .disabled(notas.isEmpty)
             }
             .padding()
         }
-        .background(Color.black)
+        .background(DS.bg)
         .navigationTitle("Diagnóstico")
         .toolbarColorScheme(.dark, for: .navigationBar)
         .onAppear { loadExisting() }
@@ -106,9 +108,7 @@ struct DiagnosticoView: View {
         let descriptor = FetchDescriptor<Diagnostico>()
         guard let items = try? modelContext.fetch(descriptor) else { return }
         for item in items {
-            if let area = item.area {
-                notas[area.id] = item.nota
-            }
+            if let area = item.area { notas[area.id] = item.nota }
         }
     }
 
@@ -121,16 +121,12 @@ struct DiagnosticoView: View {
         try? modelContext.save()
         saved = true
         HapticsService.success()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            saved = false
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { saved = false }
     }
 }
 
 #Preview {
-    NavigationStack {
-        DiagnosticoView()
-    }
-    .modelContainer(for: [Area.self, Diagnostico.self])
+    NavigationStack { DiagnosticoView() }
+        .environmentObject(AppState())
+        .modelContainer(for: [Area.self, Diagnostico.self])
 }

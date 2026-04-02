@@ -3,6 +3,7 @@ import SwiftData
 import Charts
 
 struct AnalyticsView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel = AnalyticsViewModel()
 
@@ -10,17 +11,17 @@ struct AnalyticsView: View {
         ScrollView {
             VStack(spacing: 20) {
                 // Totals
-                HStack(spacing: 12) {
-                    StatCard(icon: "clock.fill", value: "\(viewModel.totalMinutes)min", label: "Total estudado", color: .blue)
-                    StatCard(icon: "doc.text.fill", value: "\(viewModel.totalSessions)", label: "Sessões", color: .purple)
+                HStack(spacing: 10) {
+                    DashStatCard(icon: "clock.fill", value: formatTime(viewModel.totalMinutes), label: "Total estudado", color: .blue)
+                    DashStatCard(icon: "doc.text.fill", value: "\(viewModel.totalSessions)", label: "Sessões", color: .purple)
                 }
 
-                // Time per area chart
+                // Time per area (pie chart)
                 if !viewModel.timePerArea.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Tempo por assunto")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DS.textPrimary)
 
                         Chart(viewModel.timePerArea) { item in
                             SectorMark(
@@ -29,11 +30,6 @@ struct AnalyticsView: View {
                                 angularInset: 2
                             )
                             .foregroundStyle(Color(hex: item.cor) ?? .gray)
-                            .annotation(position: .overlay) {
-                                Text("\(item.minutes)m")
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.white)
-                            }
                         }
                         .frame(height: 200)
 
@@ -41,89 +37,97 @@ struct AnalyticsView: View {
                             HStack(spacing: 8) {
                                 Circle()
                                     .fill(Color(hex: item.cor) ?? .gray)
-                                    .frame(width: 10, height: 10)
+                                    .frame(width: 8, height: 8)
                                 Text(item.nome)
-                                    .foregroundStyle(.white)
+                                    .font(.caption)
+                                    .foregroundStyle(DS.textPrimary)
                                 Spacer()
                                 Text("\(item.minutes)min")
-                                    .foregroundStyle(.gray)
+                                    .font(.caption)
+                                    .foregroundStyle(DS.textTertiary)
                             }
-                            .font(.caption)
                         }
                     }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    .padding(16)
+                    .background(DS.surfaceBg)
+                    .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                    .cornerRadius(DS.radiusXl)
                 }
 
-                // Sessions per week
+                // Sessions per week (bar chart)
                 if !viewModel.sessionsPerWeek.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Sessões por semana")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DS.textPrimary)
 
                         Chart(viewModel.sessionsPerWeek) { item in
                             BarMark(
                                 x: .value("Semana", item.weekLabel),
                                 y: .value("Sessões", item.count)
                             )
-                            .foregroundStyle(Color(hex: "#84cc16")!)
+                            .foregroundStyle(appState.accent)
                             .cornerRadius(4)
                         }
                         .chartYAxis {
                             AxisMarks(position: .leading) { _ in
-                                AxisValueLabel()
-                                    .foregroundStyle(.gray)
+                                AxisValueLabel().foregroundStyle(DS.textTertiary)
                             }
                         }
                         .chartXAxis {
                             AxisMarks { _ in
-                                AxisValueLabel()
-                                    .foregroundStyle(.gray)
+                                AxisValueLabel().foregroundStyle(DS.textTertiary)
                             }
                         }
                         .frame(height: 180)
                     }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    .padding(16)
+                    .background(DS.surfaceBg)
+                    .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                    .cornerRadius(DS.radiusXl)
                 }
 
                 // Flashcard stats
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Flashcards")
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(DS.textPrimary)
 
-                    HStack(spacing: 12) {
-                        FlashcardStatBox(value: viewModel.flashcardStats.total, label: "Total", color: .white)
+                    HStack(spacing: 8) {
+                        FlashcardStatBox(value: viewModel.flashcardStats.total, label: "Total", color: DS.textPrimary)
                         FlashcardStatBox(value: viewModel.flashcardStats.newCount, label: "Novos", color: .blue)
                         FlashcardStatBox(value: viewModel.flashcardStats.learningCount, label: "Aprendendo", color: .orange)
-                        FlashcardStatBox(value: viewModel.flashcardStats.reviewCount, label: "Revisão", color: .green)
+                        FlashcardStatBox(value: viewModel.flashcardStats.reviewCount, label: "Revisão", color: DS.success)
                     }
 
                     HStack {
                         Text("Taxa de acerto")
-                            .foregroundStyle(.gray)
+                            .font(.caption)
+                            .foregroundStyle(DS.textSecondary)
                         Spacer()
                         Text("\(Int(viewModel.flashcardStats.successRate * 100))%")
                             .font(.headline)
-                            .foregroundStyle(Color(hex: "#84cc16")!)
+                            .foregroundStyle(appState.accent)
                     }
                 }
-                .padding()
-                .background(Color.white.opacity(0.05))
-                .cornerRadius(16)
+                .padding(16)
+                .background(DS.surfaceBg)
+                .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                .cornerRadius(DS.radiusXl)
             }
             .padding()
         }
-        .background(Color.black)
+        .background(DS.bg)
         .navigationTitle("Analytics")
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .onAppear {
-            viewModel.loadData(context: modelContext)
-        }
+        .onAppear { viewModel.loadData(context: modelContext) }
+    }
+
+    private func formatTime(_ minutes: Int) -> String {
+        if minutes < 60 { return "\(minutes)min" }
+        let h = minutes / 60
+        let m = minutes % 60
+        return m > 0 ? "\(h)h\(m)m" : "\(h)h"
     }
 }
 
@@ -138,16 +142,15 @@ struct FlashcardStatBox: View {
                 .font(.title3.bold())
                 .foregroundStyle(color)
             Text(label)
-                .font(.caption2)
-                .foregroundStyle(.gray)
+                .font(.system(size: 9))
+                .foregroundStyle(DS.textTertiary)
         }
         .frame(maxWidth: .infinity)
     }
 }
 
 #Preview {
-    NavigationStack {
-        AnalyticsView()
-    }
-    .modelContainer(for: [Sessao.self, Flashcard.self, FlashcardReview.self, Area.self])
+    NavigationStack { AnalyticsView() }
+        .environmentObject(AppState())
+        .modelContainer(for: [Sessao.self, Flashcard.self, FlashcardReview.self, Area.self])
 }

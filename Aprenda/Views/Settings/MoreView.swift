@@ -1,17 +1,19 @@
 import SwiftUI
 
 struct MoreView: View {
+    @EnvironmentObject var appState: AppState
+
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                DS.bg.ignoresSafeArea()
 
                 List {
                     Section {
                         NavigationLink {
                             ProfileView()
                         } label: {
-                            MoreRow(icon: "person.fill", title: "Perfil", color: .blue)
+                            MoreRow(icon: "person.fill", title: "Meu Perfil", color: .blue)
                         }
 
                         NavigationLink {
@@ -29,16 +31,10 @@ struct MoreView: View {
                         NavigationLink {
                             SistemaMView()
                         } label: {
-                            MoreRow(icon: "circle.grid.3x3.fill", title: "Sistema M", color: .cyan)
-                        }
-
-                        NavigationLink {
-                            MentorView()
-                        } label: {
-                            MoreRow(icon: "bubble.left.and.bubble.right.fill", title: "Mentor IA", color: Color(hex: "#84cc16")!)
+                            MoreRow(icon: "target", title: "Sistema M", color: .cyan)
                         }
                     }
-                    .listRowBackground(Color.white.opacity(0.05))
+                    .listRowBackground(DS.surfaceBg)
 
                     Section {
                         NavigationLink {
@@ -46,8 +42,32 @@ struct MoreView: View {
                         } label: {
                             MoreRow(icon: "gearshape.fill", title: "Configurações", color: .gray)
                         }
+
+                        // Theme picker inline
+                        VStack(alignment: .leading, spacing: 12) {
+                            MoreRow(icon: "paintbrush.fill", title: "Cor do tema", color: appState.accent)
+
+                            HStack(spacing: 10) {
+                                ForEach(AppTheme.allCases) { theme in
+                                    Button {
+                                        appState.setTheme(theme)
+                                        HapticsService.selection()
+                                    } label: {
+                                        Circle()
+                                            .fill(theme.swatch)
+                                            .frame(width: 28, height: 28)
+                                            .overlay(
+                                                Circle()
+                                                    .stroke(.white.opacity(appState.currentTheme == theme ? 0.5 : 0), lineWidth: 2)
+                                            )
+                                            .scaleEffect(appState.currentTheme == theme ? 1.15 : 1.0)
+                                    }
+                                }
+                            }
+                            .padding(.leading, 46)
+                        }
                     }
-                    .listRowBackground(Color.white.opacity(0.05))
+                    .listRowBackground(DS.surfaceBg)
                 }
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
@@ -64,20 +84,22 @@ struct MoreRow: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.body)
+                .font(.callout)
                 .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
+                .frame(width: 30, height: 30)
                 .background(color)
-                .cornerRadius(8)
+                .cornerRadius(DS.radiusMd)
 
             Text(title)
-                .foregroundStyle(.white)
+                .font(.subheadline)
+                .foregroundStyle(DS.textPrimary)
         }
     }
 }
 
 #Preview {
     MoreView()
+        .environmentObject(AppState())
 }

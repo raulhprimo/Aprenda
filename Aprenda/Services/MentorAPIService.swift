@@ -3,6 +3,7 @@ import Foundation
 struct MentorResponse: Codable {
     let text: String
     let actions: [MentorAction]?
+    let type: String?
 }
 
 struct MentorAction: Codable, Identifiable {
@@ -21,7 +22,6 @@ class MentorAPIService {
     static let shared = MentorAPIService()
 
     private var baseURL: String {
-        // Configure this to point to your Next.js backend
         #if DEBUG
         return "http://localhost:3000"
         #else
@@ -31,20 +31,34 @@ class MentorAPIService {
 
     private init() {}
 
-    func sendMessage(messages: [MentorMessage]) async throws -> MentorResponse {
+    func sendMessage(messages: [MentorMessage], tecnicaPrompt: String? = nil) async throws -> MentorResponse {
         let url = URL(string: "\(baseURL)/api/mentor")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 60
 
-        let body = try JSONEncoder().encode(["messages": messages])
-        request.httpBody = body
+        var body: [String: Any] = [
+            "mensagens": messages.map { ["role": $0.role, "content": $0.content] }
+        ]
+        if let tecnicaPrompt {
+            body["tecnicaPrompt"] = tecnicaPrompt
+        }
+
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse,
               httpResponse.statusCode == 200 else {
             throw URLError(.badServerResponse)
+        }
+
+        // Parse flexible response
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let text = json["content"] as? String ?? json["text"] as? String ?? ""
+            let type = json["type"] as? String ?? "text"
+            return MentorResponse(text: text, actions: nil, type: type)
         }
 
         return try JSONDecoder().decode(MentorResponse.self, from: data)
@@ -54,12 +68,11 @@ class MentorAPIService {
         let url = URL(string: "\(baseURL)/api/dashboard/suggestion")!
         let (data, _) = try await URLSession.shared.data(from: url)
 
-        struct SuggestionResponse: Codable {
-            let suggestion: String
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let suggestion = json["suggestion"] as? String {
+            return suggestion
         }
-
-        let result = try JSONDecoder().decode(SuggestionResponse.self, from: data)
-        return result.suggestion
+        return ""
     }
 
     func generateRoadmap(areaId: String, areaNome: String) async throws {
@@ -67,6 +80,7 @@ class MentorAPIService {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 120
 
         let body: [String: String] = ["areaId": areaId, "areaNome": areaNome]
         request.httpBody = try JSONEncoder().encode(body)
@@ -76,5 +90,16 @@ class MentorAPIService {
               httpResponse.statusCode == 200 else {
             throw URLError(.badServerResponse)
         }
+    }
+
+    func checkRoadmapStatus(areaId: String) async throws -> Bool {
+        let url = URL(string: "\(baseURL)/api/roadmap/status?areaId=\(areaId)")!
+        let (data, _) = try await URLSession.shared.data(from: url)
+
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let ready = json["ready"] as? Bool {
+            return ready
+        }
+        return false
     }
 }

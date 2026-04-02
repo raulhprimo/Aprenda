@@ -12,31 +12,32 @@ struct AuthView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 32) {
                     Spacer().frame(height: 60)
 
                     // Logo
-                    VStack(spacing: 12) {
-                        Image(systemName: "brain.head.profile")
-                            .font(.system(size: 56))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [Color(hex: "#84cc16")!, Color(hex: "#22c55e")!],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                    VStack(spacing: 14) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(hex: "#4f46e5")!)
+                                .frame(width: 72, height: 72)
+
+                            Image(systemName: "brain.head.profile")
+                                .font(.system(size: 34, weight: .medium))
+                                .foregroundStyle(.white)
+                        }
 
                         Text("Aprenda")
-                            .font(.system(size: 36, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .tracking(-1)
+                            .foregroundStyle(DS.textPrimary)
 
                         Text(isSignUp ? "Crie sua conta" : "Bem-vindo de volta")
                             .font(.subheadline)
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(DS.textSecondary)
                     }
 
                     // Sign in with Apple
@@ -47,70 +48,69 @@ struct AuthView: View {
                     }
                     .signInWithAppleButtonStyle(.white)
                     .frame(height: 50)
-                    .cornerRadius(12)
+                    .cornerRadius(DS.radiusLg)
                     .padding(.horizontal, 32)
 
                     // Divider
                     HStack {
-                        Rectangle().frame(height: 1).foregroundStyle(.gray.opacity(0.3))
+                        Rectangle().frame(height: 1).foregroundStyle(DS.border)
                         Text("ou")
                             .font(.caption)
-                            .foregroundStyle(.gray)
-                        Rectangle().frame(height: 1).foregroundStyle(.gray.opacity(0.3))
+                            .foregroundStyle(DS.textTertiary)
+                        Rectangle().frame(height: 1).foregroundStyle(DS.border)
                     }
                     .padding(.horizontal, 32)
 
                     // Email + Password
-                    VStack(spacing: 16) {
+                    VStack(spacing: 14) {
                         TextField("Email", text: $email)
                             .textFieldStyle(.plain)
                             .keyboardType(.emailAddress)
                             .textContentType(.emailAddress)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
-                            .padding()
-                            .background(Color.white.opacity(0.08))
-                            .cornerRadius(12)
-                            .foregroundStyle(.white)
+                            .padding(14)
+                            .background(DS.inputBg)
+                            .cornerRadius(DS.radiusLg)
+                            .foregroundStyle(DS.textPrimary)
 
                         SecureField("Senha", text: $password)
                             .textFieldStyle(.plain)
                             .textContentType(isSignUp ? .newPassword : .password)
-                            .padding()
-                            .background(Color.white.opacity(0.08))
-                            .cornerRadius(12)
-                            .foregroundStyle(.white)
+                            .padding(14)
+                            .background(DS.inputBg)
+                            .cornerRadius(DS.radiusLg)
+                            .foregroundStyle(DS.textPrimary)
                     }
                     .padding(.horizontal, 32)
 
-                    // Submit button
+                    // Submit
                     Button {
                         handleEmailAuth()
                     } label: {
                         HStack {
                             if isLoading {
-                                ProgressView()
-                                    .tint(.black)
+                                ProgressView().tint(.white)
                             }
                             Text(isSignUp ? "Criar conta" : "Entrar")
                                 .fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color(hex: "#84cc16")!)
-                        .foregroundStyle(.black)
-                        .cornerRadius(12)
+                        .padding(.vertical, 14)
+                        .background(Color(hex: "#4f46e5")!)
+                        .foregroundStyle(.white)
+                        .cornerRadius(DS.radiusLg)
                     }
                     .disabled(isLoading || email.isEmpty || password.isEmpty)
                     .padding(.horizontal, 32)
 
-                    // Toggle sign up / sign in
+                    // Toggle
                     Button {
                         withAnimation { isSignUp.toggle() }
                     } label: {
                         Text(isSignUp ? "Já tem conta? **Entrar**" : "Não tem conta? **Criar**")
                             .font(.subheadline)
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(DS.textSecondary)
                     }
 
                     Spacer()
@@ -126,8 +126,6 @@ struct AuthView: View {
 
     private func handleEmailAuth() {
         isLoading = true
-        // TODO: Integrate with Supabase Auth
-        // For now, simulate auth
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             isLoading = false
             appState.signIn(userId: email, token: "local-token-\(UUID().uuidString)")

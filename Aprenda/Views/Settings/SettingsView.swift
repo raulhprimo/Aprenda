@@ -7,7 +7,7 @@ struct SettingsView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
 
             List {
                 Section("Timer Pomodoro") {
@@ -16,42 +16,35 @@ struct SettingsView: View {
                             Text("\(min) minutos").tag(min)
                         }
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.textPrimary)
                 }
-                .listRowBackground(Color.white.opacity(0.05))
+                .listRowBackground(DS.surfaceBg)
 
                 Section("Notificações") {
                     Toggle("Lembrete de revisão", isOn: $notificationsEnabled)
-                        .tint(Color(hex: "#84cc16")!)
-                        .foregroundStyle(.white)
+                        .tint(appState.accent)
+                        .foregroundStyle(DS.textPrimary)
                         .onChange(of: notificationsEnabled) { _, enabled in
                             if enabled {
-                                Task {
-                                    await NotificationService.shared.requestPermission()
-                                }
+                                Task { await NotificationService.shared.requestPermission() }
                             }
                         }
                 }
-                .listRowBackground(Color.white.opacity(0.05))
+                .listRowBackground(DS.surfaceBg)
 
                 Section("Sobre") {
                     HStack {
-                        Text("Versão")
-                            .foregroundStyle(.white)
+                        Text("Versão").foregroundStyle(DS.textPrimary)
                         Spacer()
-                        Text("1.0.0")
-                            .foregroundStyle(.gray)
+                        Text("1.0.0").foregroundStyle(DS.textTertiary)
                     }
-
                     HStack {
-                        Text("Feito com")
-                            .foregroundStyle(.white)
+                        Text("Stack").foregroundStyle(DS.textPrimary)
                         Spacer()
-                        Text("SwiftUI + SwiftData")
-                            .foregroundStyle(.gray)
+                        Text("SwiftUI + SwiftData").foregroundStyle(DS.textTertiary)
                     }
                 }
-                .listRowBackground(Color.white.opacity(0.05))
+                .listRowBackground(DS.surfaceBg)
 
                 Section {
                     Button {
@@ -60,12 +53,12 @@ struct SettingsView: View {
                         HStack {
                             Spacer()
                             Text("Sair da conta")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(DS.destructive)
                             Spacer()
                         }
                     }
                 }
-                .listRowBackground(Color.red.opacity(0.1))
+                .listRowBackground(DS.destructive.opacity(0.1))
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)

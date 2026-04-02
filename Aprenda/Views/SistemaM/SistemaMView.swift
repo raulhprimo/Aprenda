@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct SistemaMView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
 
     @Query(filter: #Predicate<Area> { $0.ativa == true }, sort: \Area.nome)
@@ -14,173 +15,156 @@ struct SistemaMView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                // Explanation
-                VStack(spacing: 12) {
+                VStack(spacing: 8) {
+                    Image(systemName: "target")
+                        .font(.system(size: 36))
+                        .foregroundStyle(.cyan)
+
                     Text("Sistema M")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
+                        .font(.title3.bold())
+                        .foregroundStyle(DS.textPrimary)
 
                     Text("Organize seus estudos em 3 pilares\npara equilibrar seu aprendizado.")
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(.gray)
+                        .font(.caption)
+                        .foregroundStyle(DS.textSecondary)
                 }
 
-                // Pillar allocation
-                VStack(spacing: 16) {
-                    PilarSlider(
-                        pilar: .estabilidade,
-                        value: $estabilidade,
-                        description: "Base financeira e profissional"
-                    )
-                    PilarSlider(
-                        pilar: .crescimento,
-                        value: $crescimento,
-                        description: "Construindo o futuro"
-                    )
-                    PilarSlider(
-                        pilar: .curiosidade,
-                        value: $curiosidade,
-                        description: "Hobbies e interesses"
-                    )
+                // Allocation sliders
+                VStack(spacing: 14) {
+                    PilarSlider(pilar: .estabilidade, value: $estabilidade, accent: appState.accent)
+                    PilarSlider(pilar: .crescimento, value: $crescimento, accent: appState.accent)
+                    PilarSlider(pilar: .curiosidade, value: $curiosidade, accent: appState.accent)
                 }
-                .padding()
-                .background(Color.white.opacity(0.05))
-                .cornerRadius(16)
+                .padding(16)
+                .background(DS.surfaceBg)
+                .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+                .cornerRadius(DS.radiusXl)
 
-                // Visual breakdown
-                HStack(spacing: 4) {
-                    Rectangle()
-                        .fill(Color.blue)
-                        .frame(width: CGFloat(estabilidade / 100) * (UIScreen.main.bounds.width - 48))
-                    Rectangle()
-                        .fill(Color(hex: "#84cc16")!)
-                        .frame(width: CGFloat(crescimento / 100) * (UIScreen.main.bounds.width - 48))
-                    Rectangle()
-                        .fill(Color.purple)
-                        .frame(width: CGFloat(curiosidade / 100) * (UIScreen.main.bounds.width - 48))
+                // Visual bar
+                GeometryReader { geo in
+                    let total = max(estabilidade + crescimento + curiosidade, 1)
+                    HStack(spacing: 3) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.blue)
+                            .frame(width: geo.size.width * CGFloat(estabilidade / total))
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(appState.accent)
+                            .frame(width: geo.size.width * CGFloat(crescimento / total))
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.purple)
+                            .frame(width: geo.size.width * CGFloat(curiosidade / total))
+                    }
                 }
-                .frame(height: 12)
-                .cornerRadius(6)
+                .frame(height: 10)
 
                 // Areas by pillar
                 ForEach(Pilar.allCases, id: \.self) { pilar in
-                    let pilarAreas = areas.filter { $0.pilar == pilar.rawValue }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Image(systemName: pilar.icon)
-                                .foregroundStyle(pilarColor(pilar))
-                            Text(pilar.label)
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                            Spacer()
-                            Text("\(pilarAreas.count) assuntos")
-                                .font(.caption)
-                                .foregroundStyle(.gray)
-                        }
-
-                        if pilarAreas.isEmpty {
-                            Text("Arraste assuntos para este pilar")
-                                .font(.caption)
-                                .foregroundStyle(.gray)
-                                .padding(.vertical, 8)
-                        }
-
-                        ForEach(pilarAreas) { area in
-                            HStack(spacing: 8) {
-                                Image(systemName: area.icone)
-                                    .foregroundStyle(area.corUI)
-                                Text(area.nome)
-                                    .foregroundStyle(.white)
-                            }
-                            .font(.subheadline)
-                        }
-
-                        // Unassigned areas for this section
-                        let unassigned = areas.filter { $0.pilar == nil }
-                        if !unassigned.isEmpty {
-                            Menu {
-                                ForEach(unassigned) { area in
-                                    Button {
-                                        assignPilar(area: area, pilar: pilar)
-                                    } label: {
-                                        Label(area.nome, systemImage: area.icone)
-                                    }
-                                }
-                            } label: {
-                                Label("Adicionar assunto", systemImage: "plus.circle")
-                                    .font(.caption)
-                                    .foregroundStyle(pilarColor(pilar))
-                            }
-                        }
-                    }
-                    .padding()
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(16)
+                    pilarSection(pilar)
                 }
             }
             .padding()
         }
-        .background(Color.black)
+        .background(DS.bg)
         .navigationTitle("Sistema M")
         .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private func pilarSection(_ pilar: Pilar) -> some View {
+        let pilarAreas = areas.filter { $0.pilar == pilar.rawValue }
+        let unassigned = areas.filter { $0.pilar == nil }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: pilar.icon)
+                    .foregroundStyle(pilarColor(pilar))
+                Text(pilar.label)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(DS.textPrimary)
+                Spacer()
+                Text("\(pilarAreas.count)")
+                    .font(.caption)
+                    .foregroundStyle(DS.textTertiary)
+            }
+
+            if pilarAreas.isEmpty {
+                Text("Nenhum assunto neste pilar")
+                    .font(.caption)
+                    .foregroundStyle(DS.textMuted)
+            }
+
+            ForEach(pilarAreas) { area in
+                HStack(spacing: 8) {
+                    Circle().fill(area.corUI).frame(width: 6, height: 6)
+                    Text(area.nome).font(.caption).foregroundStyle(DS.textPrimary)
+                }
+            }
+
+            if !unassigned.isEmpty {
+                Menu {
+                    ForEach(unassigned) { area in
+                        Button {
+                            area.pilar = pilar.rawValue
+                            area.atualizadaEm = Date()
+                            try? modelContext.save()
+                            HapticsService.medium()
+                        } label: {
+                            Label(area.nome, systemImage: "plus.circle")
+                        }
+                    }
+                } label: {
+                    Label("Adicionar", systemImage: "plus.circle")
+                        .font(.caption)
+                        .foregroundStyle(pilarColor(pilar))
+                }
+            }
+        }
+        .padding(16)
+        .background(DS.surfaceBg)
+        .overlay(RoundedRectangle(cornerRadius: DS.radiusXl).stroke(DS.border))
+        .cornerRadius(DS.radiusXl)
     }
 
     private func pilarColor(_ pilar: Pilar) -> Color {
         switch pilar {
         case .estabilidade: return .blue
-        case .crescimento: return Color(hex: "#84cc16")!
+        case .crescimento: return appState.accent
         case .curiosidade: return .purple
         }
-    }
-
-    private func assignPilar(area: Area, pilar: Pilar) {
-        area.pilar = pilar.rawValue
-        area.atualizadaEm = Date()
-        try? modelContext.save()
-        HapticsService.medium()
     }
 }
 
 struct PilarSlider: View {
     let pilar: Pilar
     @Binding var value: Double
-    let description: String
+    let accent: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(systemName: pilar.icon)
-                Text(pilar.label)
-                    .font(.subheadline.bold())
+                Image(systemName: pilar.icon).font(.caption)
+                Text(pilar.label).font(.caption.bold())
                 Spacer()
-                Text("\(Int(value))%")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(color)
+                Text("\(Int(value))%").font(.caption.bold()).foregroundStyle(color)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.textPrimary)
 
             Slider(value: $value, in: 0...100, step: 5)
                 .tint(color)
-
-            Text(description)
-                .font(.caption)
-                .foregroundStyle(.gray)
         }
     }
 
     private var color: Color {
         switch pilar {
         case .estabilidade: return .blue
-        case .crescimento: return Color(hex: "#84cc16")!
+        case .crescimento: return accent
         case .curiosidade: return .purple
         }
     }
 }
 
 #Preview {
-    NavigationStack {
-        SistemaMView()
-    }
-    .modelContainer(for: [Area.self])
+    NavigationStack { SistemaMView() }
+        .environmentObject(AppState())
+        .modelContainer(for: [Area.self])
 }

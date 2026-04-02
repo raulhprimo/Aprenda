@@ -2,91 +2,168 @@ import SwiftUI
 import SwiftData
 
 struct DashboardView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel = DashboardViewModel()
+
+    @Query(filter: #Predicate<PerfilAprendiz> { $0.chave == "nome" })
+    private var nomeEntries: [PerfilAprendiz]
+
+    private var nomeUsuario: String {
+        nomeEntries.first?.valor ?? "Raul"
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    // Stats row
-                    HStack(spacing: 12) {
-                        StatCard(
+                    // Welcome header
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Olá, \(nomeUsuario)! 👋")
+                                .font(.title2.bold())
+                                .foregroundStyle(DS.textPrimary)
+
+                            Text(Date().formatted(as: "EEEE, d 'de' MMMM"))
+                                .font(.caption)
+                                .foregroundStyle(DS.textSecondary)
+                        }
+
+                        Spacer()
+
+                        // Avatar
+                        ZStack {
+                            RoundedRectangle(cornerRadius: DS.radius2xl)
+                                .fill(appState.accentDimmed)
+                                .frame(width: 56, height: 56)
+                            Text(String(nomeUsuario.prefix(1)).uppercased())
+                                .font(.title2.bold())
+                                .foregroundStyle(appState.accent)
+                        }
+                    }
+
+                    // Stats
+                    HStack(spacing: 10) {
+                        DashStatCard(
                             icon: "flame.fill",
                             value: "\(viewModel.streak)",
                             label: "Streak",
                             color: .orange
                         )
-                        StatCard(
+                        DashStatCard(
                             icon: "clock.fill",
-                            value: "\(viewModel.weeklyMinutes)min",
+                            value: formatTime(viewModel.weeklyMinutes),
                             label: "Esta semana",
                             color: .blue
                         )
-                        StatCard(
+                        DashStatCard(
                             icon: "rectangle.stack.fill",
                             value: "\(viewModel.flashcardsDue)",
                             label: "Para revisar",
-                            color: .purple
+                            color: appState.accent
                         )
                     }
 
-                    // Activity heatmap
-                    ActivityHeatmapView(data: viewModel.activityData)
+                    // Activity graph
+                    ActivityHeatmapView(data: viewModel.activityData, accent: appState.accent)
 
                     // Areas progress
                     if !viewModel.areas.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Seus assuntos")
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(DS.textPrimary)
 
                             ForEach(viewModel.areas) { area in
-                                AreaProgressRow(area: area)
+                                HStack(spacing: 10) {
+                                    Circle()
+                                        .fill(area.corUI)
+                                        .frame(width: 8, height: 8)
+
+                                    Text(area.nome)
+                                        .font(.subheadline)
+                                        .foregroundStyle(DS.textPrimary)
+
+                                    Spacer()
+
+                                    ProgressView(value: area.progresso)
+                                        .tint(area.corUI)
+                                        .frame(width: 80)
+
+                                    Text("\(Int(area.progresso * 100))%")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(DS.textTertiary)
+                                        .frame(width: 32)
+                                }
                             }
                         }
-                        .padding()
-                        .background(Color.white.opacity(0.05))
-                        .cornerRadius(16)
+                        .padding(16)
+                        .background(DS.surfaceBg)
+                        .cornerRadius(DS.radiusXl)
                     }
 
                     // Recent sessions
                     if !viewModel.recentSessions.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Sessões recentes")
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(DS.textPrimary)
 
                             ForEach(viewModel.recentSessions) { sessao in
-                                RecentSessionRow(sessao: sessao)
+                                HStack(spacing: 10) {
+                                    if let area = sessao.area {
+                                        Circle()
+                                            .fill(area.corUI)
+                                            .frame(width: 8, height: 8)
+                                    }
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(sessao.topico?.nome ?? sessao.area?.nome ?? "Sessão")
+                                            .font(.subheadline)
+                                            .foregroundStyle(DS.textPrimary)
+
+                                        Text("\(sessao.duracaoMin)min · \(sessao.pomodorosCompletos) pomodoros")
+                                            .font(.caption2)
+                                            .foregroundStyle(DS.textTertiary)
+                                    }
+
+                                    Spacer()
+
+                                    Text(sessao.criadaEm.timeAgoShort())
+                                        .font(.caption2)
+                                        .foregroundStyle(DS.textTertiary)
+                                }
                             }
                         }
-                        .padding()
-                        .background(Color.white.opacity(0.05))
-                        .cornerRadius(16)
+                        .padding(16)
+                        .background(DS.surfaceBg)
+                        .cornerRadius(DS.radiusXl)
                     }
 
                     // Empty state
                     if viewModel.areas.isEmpty && viewModel.recentSessions.isEmpty {
                         VStack(spacing: 16) {
+                            Spacer().frame(height: 20)
+
                             Image(systemName: "sparkles")
-                                .font(.system(size: 48))
-                                .foregroundStyle(Color(hex: "#84cc16")!)
+                                .font(.system(size: 44))
+                                .foregroundStyle(appState.accent)
 
                             Text("Comece sua jornada!")
-                                .font(.title2.bold())
-                                .foregroundStyle(.white)
+                                .font(.title3.bold())
+                                .foregroundStyle(DS.textPrimary)
 
                             Text("Adicione um assunto na aba Aprender\ne comece sua primeira sessão de estudo.")
                                 .multilineTextAlignment(.center)
-                                .foregroundStyle(.gray)
+                                .font(.subheadline)
+                                .foregroundStyle(DS.textSecondary)
                         }
-                        .padding(40)
+                        .padding(32)
                     }
                 }
                 .padding()
             }
-            .background(Color.black)
+            .background(DS.bg)
             .navigationTitle("Aprenda")
             .toolbarColorScheme(.dark, for: .navigationBar)
         }
@@ -94,11 +171,18 @@ struct DashboardView: View {
             viewModel.loadData(context: modelContext)
         }
     }
+
+    private func formatTime(_ minutes: Int) -> String {
+        if minutes < 60 { return "\(minutes)min" }
+        let h = minutes / 60
+        let m = minutes % 60
+        return m > 0 ? "\(h)h\(m)m" : "\(h)h"
+    }
 }
 
-// MARK: - Subcomponents
+// MARK: - Dashboard Stat Card
 
-struct StatCard: View {
+struct DashStatCard: View {
     let icon: String
     let value: String
     let label: String
@@ -107,80 +191,30 @@ struct StatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.title2)
+                .font(.title3)
                 .foregroundStyle(color)
 
             Text(value)
                 .font(.title3.bold())
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.textPrimary)
 
             Text(label)
-                .font(.caption2)
-                .foregroundStyle(.gray)
+                .font(.system(size: 10))
+                .foregroundStyle(DS.textTertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(12)
-    }
-}
-
-struct AreaProgressRow: View {
-    let area: Area
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: area.icone)
-                .foregroundStyle(area.corUI)
-                .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(area.nome)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
-
-                ProgressView(value: area.progresso)
-                    .tint(area.corUI)
-            }
-
-            Text("\(Int(area.progresso * 100))%")
-                .font(.caption.bold())
-                .foregroundStyle(.gray)
-        }
-    }
-}
-
-struct RecentSessionRow: View {
-    let sessao: Sessao
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if let area = sessao.area {
-                Circle()
-                    .fill(area.corUI)
-                    .frame(width: 8, height: 8)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sessao.topico?.nome ?? sessao.area?.nome ?? "Sessão")
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-
-                Text("\(sessao.duracaoMin)min · \(sessao.pomodorosCompletos) pomodoros")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
-            }
-
-            Spacer()
-
-            Text(sessao.criadaEm.timeAgoShort())
-                .font(.caption)
-                .foregroundStyle(.gray)
-        }
+        .background(DS.surfaceBg)
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.radiusXl)
+                .stroke(DS.border, lineWidth: 1)
+        )
+        .cornerRadius(DS.radiusXl)
     }
 }
 
 #Preview {
     DashboardView()
-        .modelContainer(for: [Sessao.self, Area.self, Flashcard.self])
+        .environmentObject(AppState())
+        .modelContainer(for: [Sessao.self, Area.self, Flashcard.self, PerfilAprendiz.self])
 }

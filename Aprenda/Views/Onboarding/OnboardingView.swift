@@ -20,24 +20,23 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // Progress bar
                 HStack(spacing: 4) {
                     ForEach(0..<totalSteps, id: \.self) { step in
                         Capsule()
-                            .fill(step <= currentStep ? Color(hex: "#84cc16")! : Color.white.opacity(0.15))
-                            .frame(height: 4)
+                            .fill(step <= currentStep ? appState.accent : DS.border)
+                            .frame(height: 3)
                     }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
 
-                // Step counter
                 Text("Passo \(currentStep + 1) de \(totalSteps)")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 10))
+                    .foregroundStyle(DS.textTertiary)
                     .padding(.top, 8)
 
                 ScrollView {
@@ -55,17 +54,18 @@ struct OnboardingView: View {
                 }
 
                 // Navigation
-                HStack(spacing: 16) {
+                HStack(spacing: 12) {
                     if currentStep > 0 {
                         Button {
                             withAnimation { currentStep -= 1 }
                         } label: {
                             Text("Voltar")
+                                .font(.subheadline)
                                 .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.white.opacity(0.08))
-                                .foregroundStyle(.white)
-                                .cornerRadius(12)
+                                .padding(.vertical, 12)
+                                .background(DS.surfaceBg)
+                                .foregroundStyle(DS.textPrimary)
+                                .cornerRadius(DS.radiusLg)
                         }
                     }
 
@@ -77,12 +77,12 @@ struct OnboardingView: View {
                         }
                     } label: {
                         Text(currentStep < totalSteps - 1 ? "Continuar" : "Começar!")
-                            .fontWeight(.semibold)
+                            .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color(hex: "#84cc16")!)
-                            .foregroundStyle(.black)
-                            .cornerRadius(12)
+                            .padding(.vertical, 12)
+                            .background(Color(hex: "#4f46e5")!)
+                            .foregroundStyle(.white)
+                            .cornerRadius(DS.radiusLg)
                     }
                 }
                 .padding(24)
@@ -95,11 +95,12 @@ struct OnboardingView: View {
     private var stepIdentidade: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Quem é você?")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
             Text("Me conta um pouco sobre você para personalizar sua experiência.")
-                .foregroundStyle(.gray)
+                .font(.subheadline)
+                .foregroundStyle(DS.textSecondary)
 
             OnboardingTextField(label: "Seu nome", text: $nome, placeholder: "Como quer ser chamado?")
             OnboardingTextField(label: "Ocupação", text: $ocupacao, placeholder: "Ex: Estudante, Dev, Designer...")
@@ -110,51 +111,53 @@ struct OnboardingView: View {
     private var stepCognitivo: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Como você aprende?")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
-            Text("Entender seu estilo ajuda a otimizar seus estudos.")
-                .foregroundStyle(.gray)
+            let estilos = [
+                ("Visual", "eye.fill", "Aprendo vendo diagramas e vídeos"),
+                ("Auditivo", "ear.fill", "Aprendo ouvindo e discutindo"),
+                ("Leitura", "text.book.closed.fill", "Aprendo lendo e escrevendo"),
+                ("Prático", "hammer.fill", "Aprendo fazendo e praticando")
+            ]
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Estilo de aprendizagem")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
-
-                let estilos = [
-                    ("Visual", "eye.fill", "Aprendo vendo diagramas e vídeos"),
-                    ("Auditivo", "ear.fill", "Aprendo ouvindo e discutindo"),
-                    ("Leitura", "text.book.closed.fill", "Aprendo lendo e escrevendo"),
-                    ("Prático", "hammer.fill", "Aprendo fazendo e praticando")
-                ]
-
-                ForEach(estilos, id: \.0) { estilo in
-                    Button {
-                        estiloAprendizagem = estilo.0.lowercased()
-                        HapticsService.selection()
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: estilo.1)
-                                .frame(width: 24)
-                            VStack(alignment: .leading) {
-                                Text(estilo.0).fontWeight(.medium)
-                                Text(estilo.2).font(.caption).foregroundStyle(.gray)
-                            }
-                            Spacer()
-                            if estiloAprendizagem == estilo.0.lowercased() {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color(hex: "#84cc16")!)
-                            }
+            ForEach(estilos, id: \.0) { estilo in
+                Button {
+                    estiloAprendizagem = estilo.0.lowercased()
+                    HapticsService.selection()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: estilo.1)
+                            .frame(width: 24)
+                            .foregroundStyle(
+                                estiloAprendizagem == estilo.0.lowercased()
+                                    ? appState.accent : DS.textSecondary
+                            )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(estilo.0).font(.subheadline.bold())
+                            Text(estilo.2).font(.caption).foregroundStyle(DS.textTertiary)
                         }
-                        .padding(12)
-                        .background(
-                            estiloAprendizagem == estilo.0.lowercased()
-                                ? Color(hex: "#84cc16")!.opacity(0.15)
-                                : Color.white.opacity(0.05)
-                        )
-                        .cornerRadius(12)
-                        .foregroundStyle(.white)
+                        Spacer()
+                        if estiloAprendizagem == estilo.0.lowercased() {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(appState.accent)
+                        }
                     }
+                    .padding(12)
+                    .background(
+                        estiloAprendizagem == estilo.0.lowercased()
+                            ? appState.accentDimmed : DS.surfaceBg
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DS.radiusLg)
+                            .stroke(
+                                estiloAprendizagem == estilo.0.lowercased()
+                                    ? appState.accent.opacity(0.3) : DS.border,
+                                lineWidth: 1
+                            )
+                    )
+                    .cornerRadius(DS.radiusLg)
+                    .foregroundStyle(DS.textPrimary)
                 }
             }
         }
@@ -163,11 +166,12 @@ struct OnboardingView: View {
     private var stepDesafios: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Seus desafios")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
-            Text("Selecione o que mais te atrapalha nos estudos.")
-                .foregroundStyle(.gray)
+            Text("Selecione o que mais te atrapalha.")
+                .font(.subheadline)
+                .foregroundStyle(DS.textSecondary)
 
             let opcoes = [
                 "Procrastinação", "Falta de foco", "Não saber por onde começar",
@@ -179,22 +183,18 @@ struct OnboardingView: View {
                 ForEach(opcoes, id: \.self) { opcao in
                     let selected = dificuldades.contains(opcao)
                     Button {
-                        if selected {
-                            dificuldades.removeAll { $0 == opcao }
-                        } else {
-                            dificuldades.append(opcao)
-                        }
+                        if selected { dificuldades.removeAll { $0 == opcao } }
+                        else { dificuldades.append(opcao) }
                         HapticsService.selection()
                     } label: {
                         Text(opcao)
-                            .font(.subheadline)
-                            .padding(.horizontal, 14)
+                            .font(.caption)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(selected ? Color(hex: "#84cc16")!.opacity(0.2) : Color.white.opacity(0.05))
-                            .foregroundStyle(selected ? Color(hex: "#84cc16")! : .white)
+                            .background(selected ? appState.accentDimmed : DS.surfaceBg)
+                            .foregroundStyle(selected ? appState.accent : DS.textPrimary)
                             .overlay(
-                                Capsule()
-                                    .stroke(selected ? Color(hex: "#84cc16")! : .clear, lineWidth: 1)
+                                Capsule().stroke(selected ? appState.accent.opacity(0.3) : DS.border, lineWidth: 1)
                             )
                             .clipShape(Capsule())
                     }
@@ -213,71 +213,53 @@ struct OnboardingView: View {
     private var stepRotina: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Sua rotina")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
-            Text("Vamos encaixar os estudos na sua vida.")
-                .foregroundStyle(.gray)
-
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Horas disponíveis por dia")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .font(.caption.bold())
+                    .foregroundStyle(DS.textPrimary)
 
-                let horas = ["0.5", "1", "2", "3", "4", "5+"]
-                HStack(spacing: 8) {
-                    ForEach(horas, id: \.self) { h in
+                HStack(spacing: 6) {
+                    ForEach(["0.5", "1", "2", "3", "4", "5+"], id: \.self) { h in
                         Button {
                             horasDisponiveis = h
                             HapticsService.selection()
                         } label: {
                             Text("\(h)h")
-                                .font(.subheadline.bold())
+                                .font(.caption.bold())
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(
-                                    horasDisponiveis == h
-                                        ? Color(hex: "#84cc16")!.opacity(0.2)
-                                        : Color.white.opacity(0.05)
-                                )
-                                .foregroundStyle(horasDisponiveis == h ? Color(hex: "#84cc16")! : .white)
-                                .cornerRadius(10)
+                                .padding(.vertical, 10)
+                                .background(horasDisponiveis == h ? appState.accentDimmed : DS.surfaceBg)
+                                .foregroundStyle(horasDisponiveis == h ? appState.accent : DS.textPrimary)
+                                .cornerRadius(DS.radiusLg)
                         }
                     }
                 }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Horário preferido")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
+                    .font(.caption.bold())
+                    .foregroundStyle(DS.textPrimary)
 
-                let horarios = [
-                    ("manha", "Manhã", "sunrise.fill"),
-                    ("tarde", "Tarde", "sun.max.fill"),
-                    ("noite", "Noite", "moon.fill"),
-                    ("madrugada", "Madrugada", "moon.stars.fill")
-                ]
-
-                HStack(spacing: 8) {
-                    ForEach(horarios, id: \.0) { h in
+                HStack(spacing: 6) {
+                    ForEach([("manha", "Manhã", "sunrise.fill"), ("tarde", "Tarde", "sun.max.fill"),
+                             ("noite", "Noite", "moon.fill"), ("madrugada", "Madruga", "moon.stars.fill")], id: \.0) { h in
                         Button {
                             horarioPreferido = h.0
                             HapticsService.selection()
                         } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: h.2)
-                                Text(h.1).font(.caption)
+                            VStack(spacing: 4) {
+                                Image(systemName: h.2).font(.callout)
+                                Text(h.1).font(.system(size: 10))
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(
-                                horarioPreferido == h.0
-                                    ? Color(hex: "#84cc16")!.opacity(0.2)
-                                    : Color.white.opacity(0.05)
-                            )
-                            .foregroundStyle(horarioPreferido == h.0 ? Color(hex: "#84cc16")! : .white)
-                            .cornerRadius(10)
+                            .padding(.vertical, 10)
+                            .background(horarioPreferido == h.0 ? appState.accentDimmed : DS.surfaceBg)
+                            .foregroundStyle(horarioPreferido == h.0 ? appState.accent : DS.textPrimary)
+                            .cornerRadius(DS.radiusLg)
                         }
                     }
                 }
@@ -288,11 +270,12 @@ struct OnboardingView: View {
     private var stepMotivacao: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Sua motivação")
-                .font(.title.bold())
-                .foregroundStyle(.white)
+                .font(.title2.bold())
+                .foregroundStyle(DS.textPrimary)
 
             Text("Por que você quer aprender? Isso vai guiar tudo.")
-                .foregroundStyle(.gray)
+                .font(.subheadline)
+                .foregroundStyle(DS.textSecondary)
 
             OnboardingTextField(
                 label: "Por que quer aprender?",
@@ -326,13 +309,10 @@ struct OnboardingView: View {
         ]
 
         for (chave, valor, categoria) in fields where !valor.isEmpty {
-            let perfil = PerfilAprendiz(chave: chave, valor: valor, categoria: categoria)
-            modelContext.insert(perfil)
+            modelContext.insert(PerfilAprendiz(chave: chave, valor: valor, categoria: categoria))
         }
 
-        let config = Configuracao(chave: ConfigChave.onboardingCompleto, valor: "true")
-        modelContext.insert(config)
-
+        modelContext.insert(Configuracao(chave: ConfigChave.onboardingCompleto, valor: "true"))
         try? modelContext.save()
 
         HapticsService.success()
@@ -340,7 +320,7 @@ struct OnboardingView: View {
     }
 }
 
-// MARK: - Subcomponents
+// MARK: - Components
 
 struct OnboardingTextField: View {
     let label: String
@@ -349,23 +329,23 @@ struct OnboardingTextField: View {
     var isMultiline: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
+                .font(.caption.bold())
+                .foregroundStyle(DS.textPrimary)
 
             if isMultiline {
                 TextEditor(text: $text)
                     .frame(minHeight: 80)
                     .padding(8)
                     .scrollContentBackground(.hidden)
-                    .background(Color.white.opacity(0.08))
-                    .cornerRadius(12)
-                    .foregroundStyle(.white)
+                    .background(DS.inputBg)
+                    .cornerRadius(DS.radiusLg)
+                    .foregroundStyle(DS.textPrimary)
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(placeholder)
-                                .foregroundStyle(.gray.opacity(0.5))
+                                .foregroundStyle(DS.textMuted)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 16)
                                 .allowsHitTesting(false)
@@ -374,23 +354,20 @@ struct OnboardingTextField: View {
             } else {
                 TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
-                    .padding()
-                    .background(Color.white.opacity(0.08))
-                    .cornerRadius(12)
-                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(DS.inputBg)
+                    .cornerRadius(DS.radiusLg)
+                    .foregroundStyle(DS.textPrimary)
             }
         }
     }
 }
 
-// MARK: - FlowLayout
-
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let result = arrange(proposal: proposal, subviews: subviews)
-        return result.size
+        arrange(proposal: proposal, subviews: subviews).size
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -418,7 +395,6 @@ struct FlowLayout: Layout {
             rowHeight = max(rowHeight, size.height)
             x += size.width + spacing
         }
-
         return (positions, CGSize(width: maxWidth, height: y + rowHeight))
     }
 }
